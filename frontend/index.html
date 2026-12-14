@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const savedScheme = localStorage.getItem("color-scheme");
+      const effectiveScheme = savedScheme === "dark" || savedScheme === "light"
+        ? savedScheme
+        : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.querySelector('meta[name="color-scheme"]').content = savedScheme ?? "light dark";
+      document.documentElement.classList.toggle("dark", effectiveScheme === "dark");
+      const savedLang = localStorage.getItem("app-language");
+      if (savedLang === "en" || savedLang === "ar") {
+        document.documentElement.lang = savedLang;
+        document.documentElement.dir = savedLang === "ar" ? "rtl" : "ltr";
+      }
+    } catch (_) {}
+  </script>
+  <title>المساعد الذكي للمستندات | Document Assistant</title>
+  <link rel="stylesheet" href="/static/tailwind.css">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#090d16] dark:text-slate-100 transition-colors duration-200">
+  <a href="#main-content" class="visually-hidden bg-blue-600 text-white px-4 py-2 rounded-lg fixed top-3 start-3 z-50" data-i18n="nav_chat">الانتقال إلى المحتوى</a>
+
+  <div class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col lg:flex-row">
+    <!-- Mobile Drawer Backdrop -->
+    <div id="sidebar-backdrop" class="hidden fixed inset-0 bg-slate-950/60 z-40 lg:hidden" aria-hidden="true"></div>
+
+    <!-- Sidebar Navigation & Settings -->
+    <aside id="app-sidebar" aria-label="Sidebar controls" class="sidebar-drawer lg:w-76 xl:w-80 lg:shrink-0 bg-white dark:bg-slate-900 border-e border-slate-200 dark:border-slate-800 flex flex-col justify-between p-4 gap-4 custom-scroll overflow-y-auto lg:h-screen shadow-xl lg:shadow-none">
+      <div class="flex flex-col gap-4">
+        <!-- Brand Header -->
+        <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-md shrink-0">
+              <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <div class="font-bold text-base truncate text-slate-900 dark:text-white" data-i18n="app_title">المساعد الذكي للمستندات</div>
+            </div>
+          </div>
+          <button id="close-sidebar-btn" type="button" class="lg:hidden p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close menu">
+            <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- New Chat Action -->
+        <button id="new-chat-btn" type="button" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm transition-colors cursor-pointer">
+          <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span data-i18n="new_chat_btn">محادثة جديدة</span>
+        </button>
+
+        <!-- Knowledge Base Stats -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 p-3">
+            <div class="text-xs text-slate-500 dark:text-slate-400 mb-1" data-i18n="stats_documents">المستندات</div>
+            <div id="stat-docs" class="text-xl font-extrabold text-slate-900 dark:text-white">0</div>
+          </div>
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 p-3">
+            <div class="text-xs text-slate-500 dark:text-slate-400 mb-1" data-i18n="stats_chunks">المقاطع</div>
+            <div id="stat-chunks" class="text-xl font-extrabold text-blue-600 dark:text-blue-400">0</div>
+          </div>
+        </div>
+
+        <!-- Search Settings Accordion -->
+        <details class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40" open>
+          <summary class="flex items-center justify-between gap-2 px-3.5 py-2.5 text-sm font-semibold text-slate-800 dark:text-slate-200 select-none">
+            <span class="flex items-center gap-2">
+              <svg aria-hidden="true" class="w-4 h-4 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <span data-i18n="settings_header">إعدادات البحث</span>
+            </span>
+            <svg aria-hidden="true" class="w-4 h-4 text-slate-400 chevron-icon transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </summary>
+
+          <div class="px-3.5 pb-3.5 pt-1 flex flex-col gap-3 text-sm">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="setting-chunk-size" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1" data-i18n="chunk_size_label">حجم المقطع</label>
+                <input id="setting-chunk-size" type="number" min="200" max="4000" step="100" value="1000" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-sm text-slate-900 dark:text-slate-100">
+              </div>
+              <div>
+                <label for="setting-chunk-overlap" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1" data-i18n="chunk_overlap_label">التداخل</label>
+                <input id="setting-chunk-overlap" type="number" min="0" max="2000" step="50" value="200" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-sm text-slate-900 dark:text-slate-100">
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+                <label for="setting-top-k" data-i18n="top_k_label">عدد النتائج</label>
+                <span id="setting-top-k-val" class="font-bold text-blue-600 dark:text-blue-400">4</span>
+              </div>
+              <input id="setting-top-k" type="range" min="1" max="15" value="4" class="w-full cursor-pointer">
+            </div>
+
+            <div>
+              <label for="setting-search-mode" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1" data-i18n="search_mode_label">طريقة البحث</label>
+              <select id="setting-search-mode" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-sm text-slate-900 dark:text-slate-100">
+                <option value="semantic" data-i18n="search_mode_semantic">بحث دلالي</option>
+                <option value="keyword" data-i18n="search_mode_keyword">بحث بالكلمات</option>
+                <option value="hybrid" data-i18n="search_mode_hybrid">بحث هجين</option>
+              </select>
+            </div>
+
+            <label for="setting-rerank" class="flex items-center justify-between gap-2 pt-1 cursor-pointer">
+              <span class="text-xs font-medium text-slate-700 dark:text-slate-300" data-i18n="reranking_label">تحسين ترتيب النتائج</span>
+              <input id="setting-rerank" type="checkbox" class="w-4 h-4 rounded cursor-pointer">
+            </label>
+          </div>
+        </details>
+      </div>
+
+      <!-- Bottom Language & Theme Controls -->
+      <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-col gap-3">
+        <div>
+          <span class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5" data-i18n="language_label">اللغة</span>
+          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800" role="group" aria-label="Language switch">
+            <button id="lang-ar-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer">العربية</button>
+            <button id="lang-en-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer">English</button>
+          </div>
+        </div>
+
+        <div>
+          <span class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5" data-i18n="theme_label">المظهر</span>
+          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800" role="group" aria-label="Theme switch">
+            <button id="theme-light-btn" type="button" class="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer">
+              <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="4" />
+                <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+              <span data-i18n="theme_light">فاتح</span>
+            </button>
+            <button id="theme-dark-btn" type="button" class="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer">
+              <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+              </svg>
+              <span data-i18n="theme_dark">داكن</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div id="workspace-shell" class="flex-1 flex flex-col min-w-0 min-h-0 lg:h-screen lg:overflow-hidden">
+      <!-- Top App Bar -->
+      <header class="shrink-0 z-30 bg-white/95 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 px-4 lg:px-6 pt-3 pb-0">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <button id="open-sidebar-btn" type="button" class="lg:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Open menu">
+              <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+            <div class="min-w-0">
+              <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white truncate" data-i18n="app_title">المساعد الذكي للمستندات</h1>
+              <p class="text-xs text-slate-500 dark:text-slate-400 truncate hidden sm:block" data-i18n="app_subtitle">ابحث في مستنداتك واحصل على إجابات دقيقة وموثقة</p>
+            </div>
+          </div>
+
+          <!-- Quick Toggles -->
+          <div class="flex items-center gap-2">
+            <button id="header-lang-toggle" type="button" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-blue-500 transition-colors cursor-pointer" aria-label="Switch language">
+              EN
+            </button>
+
+            <button id="header-theme-toggle" type="button" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-blue-500 transition-colors cursor-pointer" aria-label="Toggle theme">
+              <svg id="header-sun-icon" aria-hidden="true" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="4" />
+                <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+              <svg id="header-moon-icon" aria-hidden="true" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Primary Navigation Tabs -->
+        <nav aria-label="Workspace views" class="max-w-5xl mx-auto mt-3">
+          <div role="tablist" aria-label="Main sections" class="flex items-center gap-1.5 overflow-x-auto">
+            <button id="tab-btn-chat" role="tab" type="button" aria-selected="true" aria-controls="panel-chat" data-tab="chat" class="tab-btn flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 dark:border-blue-400 whitespace-nowrap cursor-pointer transition-colors">
+              <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+              </svg>
+              <span data-i18n="nav_chat">المحادثة</span>
+            </button>
+
+            <button id="tab-btn-documents" role="tab" type="button" aria-selected="false" aria-controls="panel-documents" data-tab="documents" tabindex="-1" class="tab-btn flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 whitespace-nowrap cursor-pointer transition-colors">
+              <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+              </svg>
+              <span data-i18n="nav_documents">إدارة المستندات</span>
+            </button>
+
+            <button id="tab-btn-evaluation" role="tab" type="button" aria-selected="false" aria-controls="panel-evaluation" data-tab="evaluation" tabindex="-1" class="tab-btn flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 whitespace-nowrap cursor-pointer transition-colors">
+              <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+              </svg>
+              <span data-i18n="nav_evaluation">تقييم الجودة</span>
+            </button>
+          </div>
+        </nav>
+      </header>
+
+      <!-- API Key Missing Banner -->
+      <div id="api-missing-alert" role="alert" class="hidden shrink-0 max-w-5xl w-full mx-auto px-4 lg:px-6 pt-3">
+        <div class="rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 px-4 py-3 text-sm text-red-800 dark:text-red-200 flex items-center gap-2.5">
+          <svg aria-hidden="true" class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+          <span data-i18n="api_key_missing_banner">مفتاح API غير مضبوط. يرجى إضافته في ملف .env ثم إعادة تشغيل التطبيق.</span>
+        </div>
+      </div>
+
+      <!-- Main Content Panels -->
+      <main id="main-content" class="flex-1 min-h-0 max-w-5xl w-full mx-auto px-4 lg:px-6 py-4 flex flex-col overflow-hidden">
+        <!-- TAB 1: CHAT -->
+        <section id="panel-chat" role="tabpanel" aria-labelledby="tab-btn-chat" class="flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
+          <div id="chat-messages" class="flex-1 min-h-0 flex flex-col gap-4 overflow-y-auto custom-scroll pe-1 pb-2">
+            <!-- Dynamic Empty State or Messages rendered by app.js -->
+          </div>
+
+          <!-- Bottom Chat Composer (Docked cleanly below messages, zero overlap) -->
+          <form id="chat-form" class="shrink-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-3 shadow-md">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
+              <div class="flex items-center gap-2">
+                <label for="chat-doc-filter" class="text-xs font-semibold text-slate-500 dark:text-slate-400" data-i18n="chat_filter_label">البحث في</label>
+                <select id="chat-doc-filter" class="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1 text-xs text-slate-800 dark:text-slate-200 max-w-[240px]">
+                  <option value="" data-i18n="chat_filter_all">جميع المستندات</option>
+                </select>
+              </div>
+              <span class="text-[11px] text-slate-400 dark:text-slate-500 hidden sm:inline" data-i18n="chat_send_hint">Enter للإرسال · Shift+Enter لسطر جديد</span>
+            </div>
+
+            <div class="flex items-end gap-2">
+              <label for="chat-input" class="visually-hidden" data-i18n="chat_input_label">رسالتك</label>
+              <textarea id="chat-input" rows="2" class="flex-1 resize-none rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400" data-i18n-placeholder="chat_input_placeholder" placeholder="اكتب سؤالك هنا..."></textarea>
+              <button id="chat-send-btn" type="submit" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm flex items-center gap-2 shrink-0 transition-colors cursor-pointer">
+                <span data-i18n="chat_send_btn">إرسال</span>
+                <svg aria-hidden="true" class="w-4 h-4 rtl:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                </svg>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- TAB 2: DOCUMENT MANAGER -->
+        <section id="panel-documents" role="tabpanel" aria-labelledby="tab-btn-documents" hidden class="hidden flex-1 min-h-0 overflow-y-auto custom-scroll flex flex-col gap-5 pb-6 pe-1">
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
+            <div class="mb-3">
+              <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <svg aria-hidden="true" class="w-5 h-5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                </svg>
+                <span data-i18n="upload_header">رفع المستندات</span>
+              </h2>
+              <p id="upload-help-text" class="text-xs text-slate-500 dark:text-slate-400 mt-1">PDF, DOCX, TXT, MD, HTML</p>
+            </div>
+
+            <div id="dropzone" class="relative rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-500 dark:hover:border-blue-400 bg-slate-50/80 dark:bg-slate-800/40 p-7 text-center transition-colors cursor-pointer">
+              <input id="file-input" type="file" multiple accept=".pdf,.docx,.txt,.md,.html" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" aria-label="Upload documents">
+              <div class="flex flex-col items-center gap-2 pointer-events-none">
+                <div class="w-12 h-12 rounded-2xl bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                  <svg aria-hidden="true" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                  </svg>
+                </div>
+                <div class="font-semibold text-sm text-slate-800 dark:text-slate-200" data-i18n="upload_drop_title">اسحب الملفات وأفلتها هنا، أو انقر للاختيار</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400" data-i18n="upload_drop_hint">يدعم المستندات العربية والإنجليزية</div>
+              </div>
+            </div>
+
+            <div id="upload-queue-wrap" class="hidden mt-4">
+              <div class="flex items-center justify-between mb-2">
+                <span id="upload-queue-title" class="text-xs font-bold text-slate-600 dark:text-slate-300"></span>
+                <button id="clear-queue-btn" type="button" class="text-xs text-red-600 dark:text-red-400 hover:underline cursor-pointer" data-i18n="clear_queue_btn">مسح القائمة</button>
+              </div>
+              <ul id="upload-queue-list" class="flex flex-col gap-2"></ul>
+            </div>
+
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <label for="force-reprocess-chk" class="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
+                <input id="force-reprocess-chk" type="checkbox" class="w-4 h-4 rounded cursor-pointer">
+                <span data-i18n="force_reprocess_label">إعادة معالجة الملفات المرفوعة مسبقًا</span>
+              </label>
+
+              <button id="process-upload-btn" type="button" disabled class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm flex items-center gap-2 transition-colors cursor-pointer">
+                <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+                <span data-i18n="process_files_btn">رفع ومعالجة الملفات</span>
+              </button>
+            </div>
+
+            <div id="upload-progress-bar" class="hidden mt-3">
+              <progress class="w-full h-2 rounded-full"></progress>
+              <p class="text-xs text-blue-600 dark:text-blue-400 mt-1" data-i18n="processing_spinner">جارٍ معالجة الملفات وفهرستها...</p>
+            </div>
+
+            <div id="upload-results-log" class="mt-3 flex flex-col gap-2"></div>
+          </div>
+
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+              <svg aria-hidden="true" class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+              </svg>
+              <span data-i18n="docs_list_header">المستندات المرفوعة</span>
+            </h2>
+            <div id="documents-list" class="flex flex-col gap-3"></div>
+          </div>
+        </section>
+
+        <!-- TAB 3: EVALUATION -->
+        <section id="panel-evaluation" role="tabpanel" aria-labelledby="tab-btn-evaluation" hidden class="hidden flex-1 min-h-0 overflow-y-auto custom-scroll flex flex-col gap-5 pb-6 pe-1">
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <svg aria-hidden="true" class="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span data-i18n="eval_header">تقييم جودة الإجابات</span>
+            </h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1" data-i18n="eval_intro">اختبر دقة الاسترجاع ومدى التزام الإجابة بمحتوى المستندات.</p>
+
+            <form id="eval-form" class="mt-4 flex flex-col gap-4">
+              <div>
+                <label for="eval-question" class="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1.5" data-i18n="eval_question_label">السؤال</label>
+                <input id="eval-question" type="text" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100" data-i18n-placeholder="eval_question_placeholder" placeholder="">
+              </div>
+
+              <div>
+                <label for="eval-ground-truth" class="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1" data-i18n="eval_reference_label">الإجابة المرجعية (اختياري)</label>
+                <p id="eval-ref-help" class="text-xs text-slate-500 dark:text-slate-400 mb-1.5" data-i18n="eval_reference_help"></p>
+                <textarea id="eval-ground-truth" rows="3" aria-describedby="eval-ref-help" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100" data-i18n-placeholder="eval_reference_placeholder" placeholder=""></textarea>
+              </div>
+
+              <div>
+                <button id="eval-run-btn" type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm flex items-center gap-2 transition-colors cursor-pointer">
+                  <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <span data-i18n="eval_run_btn">بدء التقييم</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div id="eval-results-card" class="hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-xs animate-enter">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+              <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-4">
+                <div class="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1" data-i18n="eval_precision">Context Precision</div>
+                <div id="eval-score-precision" class="text-2xl font-extrabold text-blue-600 dark:text-blue-400">0.00</div>
+              </div>
+              <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-4">
+                <div class="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1" data-i18n="eval_recall">Context Recall</div>
+                <div id="eval-score-recall" class="text-lg font-extrabold text-indigo-600 dark:text-indigo-400">—</div>
+              </div>
+              <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-4">
+                <div class="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1" data-i18n="eval_faithfulness">Faithfulness</div>
+                <div id="eval-score-faithfulness" class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">0.00</div>
+              </div>
+            </div>
+
+            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200 mb-2" data-i18n="eval_answer_title">الإجابة</h3>
+            <div id="eval-answer-body" class="rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 p-4 prose-msg text-slate-800 dark:text-slate-200"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast-region" aria-live="polite" aria-atomic="true" class="fixed bottom-4 end-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

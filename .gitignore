@@ -1,0 +1,30 @@
+# Python & UV
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+ENV/
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Local Application Data
+data/*
+!data/.gitkeep
+
+# Logs & OS files
+*.log
+logs/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,283 @@
+/* Modern design tokens, color-scheme integration, RTL/LTR block typography, and scrollbar styling */
+
+:root {
+  --surface-bg-light: #f4f7fb;
+  --surface-bg-dark: #090d16;
+  --surface-card-light: #ffffff;
+  --surface-card-dark: #111827;
+  --surface-elevated-light: #f8fafc;
+  --surface-elevated-dark: #172033;
+  --surface-border-light: #e2e8f0;
+  --surface-border-dark: #263248;
+  --text-main-light: #0f172a;
+  --text-main-dark: #f8fafc;
+  --text-muted-light: #475569;
+  --text-muted-dark: #94a3b8;
+  --brand-light: #2563eb;
+  --brand-dark: #60a5fa;
+
+  --surface-bg: var(--surface-bg-light);
+  --surface-card: var(--surface-card-light);
+  --surface-elevated: var(--surface-elevated-light);
+  --surface-border: var(--surface-border-light);
+  --text-main: var(--text-main-light);
+  --text-muted: var(--text-muted-light);
+  --brand: var(--brand-light);
+
+  --scrollbar-track: light-dark(#eef2f7, #0f172a);
+  --scrollbar-thumb: light-dark(#94a3b8, #475569);
+
+  color-scheme: light dark;
+  accent-color: light-dark(var(--brand-light), var(--brand-dark));
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]),
+html.dark {
+  color-scheme: dark;
+  --surface-bg: var(--surface-bg-dark);
+  --surface-card: var(--surface-card-dark);
+  --surface-elevated: var(--surface-elevated-dark);
+  --surface-border: var(--surface-border-dark);
+  --text-main: var(--text-main-dark);
+  --text-muted: var(--text-muted-dark);
+  --brand: var(--brand-dark);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]),
+html:not(.dark) {
+  color-scheme: light;
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --surface-bg: light-dark(var(--surface-bg-light), var(--surface-bg-dark));
+    --surface-card: light-dark(var(--surface-card-light), var(--surface-card-dark));
+    --surface-elevated: light-dark(var(--surface-elevated-light), var(--surface-elevated-dark));
+    --surface-border: light-dark(var(--surface-border-light), var(--surface-border-dark));
+    --text-main: light-dark(var(--text-main-light), var(--text-main-dark));
+    --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+    --brand: light-dark(var(--brand-light), var(--brand-dark));
+  }
+}
+
+/* Guarantee HTML [hidden] attribute overrides .flex/.grid without breaking Tailwind dark:block on .hidden */
+[hidden] {
+  display: none !important;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--surface-bg);
+  color: var(--text-main);
+  font-family: 'Noto Sans Arabic', 'Cairo', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+:where(a:any-link, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+button,
+[role="tab"],
+summary {
+  min-height: 36px;
+}
+
+@supports not (scrollbar-color: auto) {
+  .custom-scroll {
+    scrollbar-width: auto;
+  }
+  .custom-scroll::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .custom-scroll::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 999px;
+  }
+  .custom-scroll::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+}
+
+/* Bidirectional Markdown rendering: per-block explicit LTR/RTL alignment */
+.prose-msg {
+  line-height: 1.75;
+  font-size: 0.95rem;
+}
+
+.prose-msg [dir="ltr"] {
+  direction: ltr;
+  text-align: left;
+  unicode-bidi: isolate;
+}
+
+.prose-msg [dir="rtl"] {
+  direction: rtl;
+  text-align: right;
+  unicode-bidi: isolate;
+}
+
+.prose-msg p {
+  margin: 0 0 0.65rem 0;
+}
+
+.prose-msg p:last-child {
+  margin-bottom: 0;
+}
+
+.prose-msg ul,
+.prose-msg ol {
+  margin: 0.45rem 0 0.75rem 0;
+  padding-inline-start: 1.45rem;
+}
+
+.prose-msg li {
+  margin-bottom: 0.35rem;
+}
+
+.prose-msg h2,
+.prose-msg h3,
+.prose-msg h4 {
+  font-weight: 700;
+  margin: 0.85rem 0 0.4rem 0;
+}
+
+.prose-msg code.inline-code {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.84em;
+  padding: 0.12rem 0.4rem;
+  border-radius: 6px;
+  background: light-dark(#e2e8f0, #1e293b);
+  color: light-dark(#0f172a, #e2e8f0);
+}
+
+.prose-msg pre {
+  direction: ltr;
+  text-align: left;
+  unicode-bidi: isolate;
+  overflow-x: auto;
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  margin: 0.65rem 0;
+  background: #0f172a;
+  color: #e2e8f0;
+  border: 1px solid #1e293b;
+  font-size: 0.85rem;
+}
+
+.prose-msg table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+  font-size: 0.9rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.prose-msg th,
+.prose-msg td {
+  border: 1px solid var(--surface-border);
+  padding: 0.5rem 0.75rem;
+  text-align: start;
+}
+
+.prose-msg th {
+  background: var(--surface-elevated);
+  font-weight: 700;
+}
+
+details > summary {
+  list-style: none;
+  cursor: pointer;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+details[open] .chevron-icon {
+  transform: rotate(180deg);
+}
+
+@keyframes pulseDot {
+  0%, 80%, 100% {
+    transform: scale(0.7);
+    opacity: 0.45;
+  }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.typing-dot {
+  animation: pulseDot 1.3s infinite ease-in-out;
+}
+.typing-dot:nth-child(2) {
+  animation-delay: 0.18s;
+}
+.typing-dot:nth-child(3) {
+  animation-delay: 0.36s;
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-enter {
+  animation: fadeSlideUp 0.18s ease-out;
+}
+
+[inert],
+[inert] * {
+  opacity: 0.55;
+  user-select: none;
+}
+
+@media (max-width: 1023px) {
+  .sidebar-drawer {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    inset-inline-start: 0;
+    z-index: 50;
+    width: 300px;
+    max-width: 86vw;
+    transform: translateX(100%);
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  html[dir="ltr"] .sidebar-drawer {
+    transform: translateX(-100%);
+  }
+  .sidebar-drawer.is-open {
+    transform: translateX(0) !important;
+  }
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
